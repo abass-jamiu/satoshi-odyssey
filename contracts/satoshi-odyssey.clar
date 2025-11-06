@@ -49,7 +49,6 @@
 (define-constant MAX-EXPERIENCE-PER-LEVEL u1000)
 (define-constant BASE-EXPERIENCE-REQUIRED u100)
 
-
 ;; PROTOCOL CONFIGURATION
 
 (define-data-var protocol-fee uint u10)
@@ -59,7 +58,6 @@
 (define-data-var total-avatars uint u0)
 (define-data-var total-worlds uint u0)
 
-
 ;; ACCESS CONTROL
 
 (define-map protocol-admin-whitelist
@@ -67,12 +65,10 @@
   bool
 )
 
-
 ;; NFT DEFINITIONS
 
 (define-non-fungible-token odyssey-asset uint)
 (define-non-fungible-token odyssey-avatar uint)
-
 
 ;; DATA MAPS
 
@@ -129,15 +125,22 @@
   }
 )
 
-
 ;; VALIDATION FUNCTIONS
 
 (define-private (is-valid-name (name (string-ascii 50)))
-  (and (>= (len name) u1) (<= (len name) u50) (not (is-eq name "")))
+  (and
+    (>= (len name) u1)
+    (<= (len name) u50)
+    (not (is-eq name ""))
+  )
 )
 
 (define-private (is-valid-description (description (string-ascii 200)))
-  (and (>= (len description) u1) (<= (len description) u200) (not (is-eq description "")))
+  (and
+    (>= (len description) u1)
+    (<= (len description) u200)
+    (not (is-eq description ""))
+  )
 )
 
 (define-private (is-valid-rarity (rarity (string-ascii 20)))
@@ -159,13 +162,19 @@
 )
 
 (define-private (is-valid-world-access (worlds (list 10 uint)))
-  (and (>= (len worlds) u1) (<= (len worlds) u10) (fold check-world-exists worlds true))
+  (and
+    (>= (len worlds) u1)
+    (<= (len worlds) u10)
+    (fold check-world-exists worlds true)
+  )
 )
 
-(define-private (check-world-exists (world-id uint) (valid bool))
+(define-private (check-world-exists
+    (world-id uint)
+    (valid bool)
+  )
   (and valid (is-some (get-world-details world-id)))
 )
-
 
 ;; UTILITY FUNCTIONS
 
@@ -199,7 +208,6 @@
   )
 )
 
-
 ;; EXPERIENCE SYSTEM
 
 (define-read-only (get-next-level-requirement (avatar-id uint))
@@ -209,11 +217,16 @@
   )
 )
 
-(define-read-only (can-receive-experience (avatar-id uint) (experience-amount uint))
+(define-read-only (can-receive-experience
+    (avatar-id uint)
+    (experience-amount uint)
+  )
   (match (get-avatar-details avatar-id)
     metadata (ok (and
       (< (get level metadata) MAX-LEVEL)
-      (validate-experience-gain (get experience metadata) experience-amount (get level metadata))
+      (validate-experience-gain (get experience metadata) experience-amount
+        (get level metadata)
+      )
     ))
     ERR-INVALID-AVATAR
   )
@@ -223,17 +236,27 @@
   (* BASE-EXPERIENCE-REQUIRED current-level)
 )
 
-(define-private (validate-experience-gain (current-experience uint) (gained-experience uint) (current-level uint))
+(define-private (validate-experience-gain
+    (current-experience uint)
+    (gained-experience uint)
+    (current-level uint)
+  )
   (let (
       (max-allowed-gain (calculate-level-up-experience current-level))
       (new-total-experience (+ current-experience gained-experience))
     )
-    (and (<= gained-experience max-allowed-gain)
-         (<= new-total-experience (* MAX-EXPERIENCE-PER-LEVEL current-level)))
+    (and
+      (<= gained-experience max-allowed-gain)
+      (<= new-total-experience (* MAX-EXPERIENCE-PER-LEVEL current-level))
+    )
   )
 )
 
-(define-private (can-level-up (current-experience uint) (gained-experience uint) (current-level uint))
+(define-private (can-level-up
+    (current-experience uint)
+    (gained-experience uint)
+    (current-level uint)
+  )
   (let (
       (new-total-experience (+ current-experience gained-experience))
       (required-experience (calculate-level-up-experience current-level))
@@ -242,10 +265,12 @@
   )
 )
 
-
 ;; PROTOCOL MANAGEMENT
 
-(define-public (initialize-protocol (entry-fee uint) (max-entries uint))
+(define-public (initialize-protocol
+    (entry-fee uint)
+    (max-entries uint)
+  )
   (begin
     (asserts! (is-protocol-admin tx-sender) ERR-NOT-AUTHORIZED)
     (asserts! (and (>= entry-fee u1) (<= entry-fee u1000)) ERR-INVALID-FEE)
@@ -290,7 +315,10 @@
   )
 )
 
-(define-public (transfer-odyssey-asset (token-id uint) (recipient principal))
+(define-public (transfer-odyssey-asset
+    (token-id uint)
+    (recipient principal)
+  )
   (begin
     (asserts!
       (is-eq tx-sender
@@ -303,14 +331,18 @@
   )
 )
 
-
 ;; AVATAR SYSTEM
 
-(define-public (create-avatar (name (string-ascii 50)) (world-access (list 10 uint)))
+(define-public (create-avatar
+    (name (string-ascii 50))
+    (world-access (list 10 uint))
+  )
   (let ((avatar-id (+ (var-get total-avatars) u1)))
     (asserts! (is-valid-name name) ERR-INVALID-NAME)
     (asserts! (is-valid-world-access world-access) ERR-INVALID-WORLD-ACCESS)
-    (asserts! (is-none (map-get? leaderboard { player: tx-sender })) ERR-ALREADY-REGISTERED)
+    (asserts! (is-none (map-get? leaderboard { player: tx-sender }))
+      ERR-ALREADY-REGISTERED
+    )
     (try! (nft-mint? odyssey-avatar avatar-id tx-sender))
     (map-set avatar-metadata { avatar-id: avatar-id } {
       name: name,
@@ -333,7 +365,10 @@
   )
 )
 
-(define-public (update-avatar-experience (avatar-id uint) (experience-gained uint))
+(define-public (update-avatar-experience
+    (avatar-id uint)
+    (experience-gained uint)
+  )
   (let (
       (current-metadata (unwrap! (get-avatar-details avatar-id) ERR-INVALID-AVATAR))
       (avatar-owner (unwrap! (nft-get-owner? odyssey-avatar avatar-id) ERR-INVALID-AVATAR))
@@ -345,15 +380,22 @@
     (asserts! (> experience-gained u0) ERR-INVALID-INPUT)
     (asserts! (< current-level MAX-LEVEL) ERR-MAX-LEVEL-REACHED)
     (asserts!
-      (validate-experience-gain current-experience experience-gained current-level)
+      (validate-experience-gain current-experience experience-gained
+        current-level
+      )
       ERR-MAX-EXPERIENCE-REACHED
     )
     (let (
         (new-experience (+ current-experience experience-gained))
         (should-level-up (can-level-up current-experience experience-gained current-level))
-        (new-level (if should-level-up (+ current-level u1) current-level))
+        (new-level (if should-level-up
+          (+ current-level u1)
+          current-level
+        ))
       )
-      (asserts! (or (not should-level-up) (<= new-level MAX-LEVEL)) ERR-MAX-LEVEL-REACHED)
+      (asserts! (or (not should-level-up) (<= new-level MAX-LEVEL))
+        ERR-MAX-LEVEL-REACHED
+      )
       (map-set avatar-metadata { avatar-id: avatar-id }
         (merge current-metadata {
           experience: new-experience,
@@ -365,10 +407,13 @@
   )
 )
 
-
 ;; WORLD MANAGEMENT
 
-(define-public (create-game-world (name (string-ascii 50)) (description (string-ascii 200)) (entry-requirement uint))
+(define-public (create-game-world
+    (name (string-ascii 50))
+    (description (string-ascii 200))
+    (entry-requirement uint)
+  )
   (let ((world-id (+ (var-get total-worlds) u1)))
     (asserts! (is-protocol-admin tx-sender) ERR-NOT-AUTHORIZED)
     (asserts! (is-valid-name name) ERR-INVALID-NAME)
@@ -386,10 +431,12 @@
   )
 )
 
-
 ;; LEADERBOARD MANAGEMENT
 
-(define-public (update-player-score (player principal) (new-score uint))
+(define-public (update-player-score
+    (player principal)
+    (new-score uint)
+  )
   (let ((current-stats (unwrap! (map-get? leaderboard { player: player }) ERR-PLAYER-NOT-FOUND)))
     (asserts! (is-protocol-admin tx-sender) ERR-NOT-AUTHORIZED)
     (asserts! (is-valid-principal player) ERR-INVALID-INPUT)
@@ -404,13 +451,52 @@
   )
 )
 
-
 ;; REWARD DISTRIBUTION
 
 (define-public (distribute-bitcoin-rewards)
   (let ((top-players (get-top-players)))
     (asserts! (is-protocol-admin tx-sender) ERR-NOT-AUTHORIZED)
-    (try! (fold distribute-reward (filter is-valid-reward-candidate top-players) (ok true)))
+    (try! (fold distribute-reward (filter is-valid-reward-candidate top-players)
+      (ok true)
+    ))
     (ok true)
   )
 )
+
+(define-private (is-valid-reward-candidate (player principal))
+  (match (map-get? leaderboard { player: player })
+    stats (and (> (get score stats) u0) (is-valid-principal player))
+    false
+  )
+)
+
+(define-private (distribute-reward
+    (player principal)
+    (previous-result (response bool uint))
+  )
+  (match (map-get? leaderboard { player: player })
+    player-stats (let ((reward-amount (calculate-reward (get score player-stats))))
+      (if (and (is-ok previous-result) (> reward-amount u0))
+        (begin
+          (map-set leaderboard { player: player }
+            (merge player-stats { total-rewards: (+ (get total-rewards player-stats) reward-amount) })
+          )
+          (ok true)
+        )
+        previous-result
+      )
+    )
+    previous-result
+  )
+)
+
+(define-private (calculate-reward (score uint))
+  (if (and (> score u100) (<= score u10000))
+    (* score u10)
+    u0
+  )
+)
+
+;; PROTOCOL INITIALIZATION
+
+(map-set protocol-admin-whitelist tx-sender true)
