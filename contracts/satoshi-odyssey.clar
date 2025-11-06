@@ -42,3 +42,51 @@
 (define-constant ERR-MAX-LEVEL-REACHED (err u22))
 (define-constant ERR-MAX-EXPERIENCE-REACHED (err u23))
 (define-constant ERR-INVALID-LEVEL-UP (err u24))
+
+;; GAME MECHANICS CONSTANTS
+
+(define-constant MAX-LEVEL u100)
+(define-constant MAX-EXPERIENCE-PER-LEVEL u1000)
+(define-constant BASE-EXPERIENCE-REQUIRED u100)
+
+
+;; PROTOCOL CONFIGURATION
+
+(define-data-var protocol-fee uint u10)
+(define-data-var max-leaderboard-entries uint u50)
+(define-data-var total-prize-pool uint u0)
+(define-data-var total-assets uint u0)
+(define-data-var total-avatars uint u0)
+(define-data-var total-worlds uint u0)
+
+
+;; ACCESS CONTROL
+
+(define-map protocol-admin-whitelist
+  principal
+  bool
+)
+
+
+;; NFT DEFINITIONS
+
+(define-non-fungible-token odyssey-asset uint)
+(define-non-fungible-token odyssey-avatar uint)
+
+
+;; DATA MAPS
+
+;; Game Assets Metadata
+(define-map odyssey-asset-metadata
+  { token-id: uint }
+  {
+    name: (string-ascii 50),
+    description: (string-ascii 200),
+    rarity: (string-ascii 20),
+    power-level: uint,
+    world-id: uint,
+    attributes: (list 10 (string-ascii 20)),
+    experience: uint,
+    level: uint,
+  }
+)
